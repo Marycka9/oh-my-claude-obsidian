@@ -1,0 +1,347 @@
+# oh-my-claude-obsidian
+
+A project workflow system for Claude Code backed by an Obsidian vault. It combines four things that usually live apart: **planning depth** (a full task-planning pipeline with test-plan-before-code, pre-mortems, and parallel critic agents), **verification rigor** (multi-agent code review and post-implementation verification with an adversarial false-positive filter), **persistent memory** (per-project sessions, topics, and ADRs in your vault, so every new session starts with real context instead of amnesia), and an **architecture layer** (Arc42-informed SADs, C4 and sequence diagrams, data models, API contracts). The code repository stays completely clean — all state lives in the vault.
+
+26 skills, 3 hooks, zero footprint in your repos.
+
+## Requirements
+
+- Claude Code with plugin support
+- An Obsidian vault on the same machine
+- `vault_path` declared in `~/.claude/CLAUDE.md`:
+
+  ```markdown
+  ## Obsidian vault
+  - vault_path: /absolute/path/to/vault
+  ```
+
+- Recommended: allow vault access without prompts in `~/.claude/settings.json`:
+
+  ```json
+  {
+    "permissions": {
+      "allow": [
+        "Read(//absolute/path/to/vault/**)",
+        "Edit(//absolute/path/to/vault/**)",
+        "Write(//absolute/path/to/vault/**)"
+      ],
+      "additionalDirectories": ["/absolute/path/to/vault"]
+    }
+  }
+  ```
+
+- Optional: Obsidian 1.9+ for `base-dashboards` (Bases), Templater for `_templates/`, Node.js for `restore-history`
+
+## Installation
+
+As a plugin (recommended — updates come through the plugin system):
+
+```
+/plugin marketplace add Marycka9/oh-my-claude-obsidian
+/plugin install oh-my-claude-obsidian@oh-my-claude-obsidian
+```
+
+> [!note]
+
+Manual fallback (no hooks, no plugin updates): copy each directory from `skills/` into `~/.claude/skills/`:
+
+```bash
+cp -R skills/* ~/.claude/skills/
+```
+
+## Quick start
+
+```
+cd /path/to/your/repo
+/obsidian-init "1. Work/MyProject" en    # scaffold vault folder + register the repo
+/project-onboarding                      # build the architecture map (recommended)
+```
+
+Then, every working day:
+
+```
+/obsidian-load                           # start of session: load context
+/task-planning "Feature X"               # plan before building
+... implement ...
+/task-verification "Feature X"           # verify against the plan
+/code-review                             # review before the PR
+/obsidian-session                        # end of day: save the journal
+```
+
+## Flow: new project
+
+```
+  Got access to the repo
+         |
+         v
+  /obsidian-init "1. Work/NewClient" en
+         |  vault structure + row in _Claude_Projects.md
+         |  (Repo column maps repo -> vault; repo untouched)
+         v
+  /obsidian-load NewClient
+         |  loads context (empty for now)
+         v
+  /project-onboarding                        <-- RECOMMENDED
+         |  triage -> mode selection -> parallel agents
+         |  writes: Architecture Overview (C4),
+         |          Conventions, Risk Surface,
+         |          guides/review-profile.md
+         v
+  Repo has pre-vault history? --YES--> /restore-history
+         |                                 |  backfills sessions/ from
+         |  NO                             |  Claude Code transcripts
+         |<--------------------------------+
+         v
+  Unfamiliar stack? ----YES----> /tech-stack-primer spark iceberg
+         |                           |  creates knowledge/tech/<tech>/
+         |  NO                       |
+         |<--------------------------+
+         v
+  Scope of tasks arrived? ----> /scope-analysis "<scope text>"
+         |                          |  classification, dependencies,
+         |  No scope,               |  questions for stakeholders
+         |  I know the task         |  writes: T-001..T-NNN topics
+         |<-------------------------+
+         v
+  /task-planning "Task Name"
+         |  input check -> plan -> test plan ->
+         |  pre-mortem -> plan-critic -> iterations
+         v
+  Architecture-heavy? --YES--> /design "Task Name"   (SAD + C4)
+         |                       -> /sequences        (runtime flows)
+         |  NO                   -> /data-model       (schema + migrations)
+         |                       -> /api-contract     (OpenAPI)
+         |<----------------------+
+         v
+  /delivery-planning "Task Name"             <-- OPTIONAL
+         |  split into PRs under the client's limit
+         v
+  Ready to implement
+```
+
+## Flow: daily work
+
+```
+  Session start  (SessionStart hook suggests /obsidian-load
+         |        when the repo is registered in the vault)
+         v
+  /obsidian-load project
+         |  hot.md -> status.md -> active topics
+         |  -> recent sessions -> knowledge deps -> _skills check
+         v
+  Planning (if new task)
+         |
+         +-- Bug? --> /find-root-cause "description"
+         |                  +-- A (bug) --> /task-planning
+         |                  +-- B (not a bug) --> STOP
+         |                  +-- C (unclear) --> gather data
+         v
+  /task-planning "Feature Name"
+         |  plan -> test plan -> pre-mortem -> plan-critic
+         |
+         |  Large epic? ------> /epic-breakdown  (S-1, S-2, ...)
+         |  Architecture? ----> /design, /sequences,
+         |                      /data-model, /api-contract
+         v
+  Have an external plan/spec? --> /plan-review "design doc"
+         |                              |  4 reviewers + verification
+         |<-----------------------------+
+         v
+  Implementation (regular work in Claude Code)
+         |
+         |  Along the way:
+         |    made a decision -> /obsidian-decision  (blast-radius gate)
+         |    deep discussion -> /obsidian-topic
+         |    git commit      -> hook nudges a session save (30-min throttle)
+         v
+  /task-verification "Feature Name"
+         |  6 parallel agents + adversarial filter
+         |  report -> research/reviews/verify-<slug>-<date>.md
+         +----BLOCKED----> fix it -> re-run
+         v  PASS
+  /code-review                               <-- BEFORE PR
+         |  5 reviewers + verification
+         |  uses guides/review-profile.md
+         |  report -> research/reviews/PR-<ref>-<date>.md (optional)
+         v
+  Open the PR
+         v
+  /obsidian-session "what we did today"
+         |  journal + hot.md refresh + cross-links
+         v
+  End of day
+```
+
+Periodically: `/obsidian-status` (dashboard refresh), `/obsidian-lint` (vault health), `/base-dashboards` (Bases views).
+
+## Skill catalog
+
+### Persistence (saving to the vault)
+
+| Skill | Purpose |
+| --- | --- |
+| `/obsidian-init <path> [lang]` | Scaffold the project folder in the vault, register in the master index |
+| `/obsidian-session [hint]` | Daily journal: what was done, wikilinks to topics/decisions, hot.md refresh |
+| `/obsidian-topic <name>` | Deep living document on a feature, verbatim 1:1, dated History entries |
+| `/obsidian-decision <title>` | MADR-structured ADR with a blast-radius worthiness gate; verbatim discussion |
+| `/obsidian-status [hint]` | Update the project dashboard (focus, features, TODO, blockers) |
+| `/obsidian-hot [hint]` | Manually refresh the ~500-word hot.md context cache |
+| `/restore-history [range]` | Backfill sessions/ from past Claude Code transcripts (script pre-extraction, resumable) |
+
+### Loading context
+
+| Skill | Purpose |
+| --- | --- |
+| `/obsidian-load [project]` | Load context at session start: hot.md, status, active topics, recent sessions. Read-only |
+
+### Planning
+
+| Skill | Purpose |
+| --- | --- |
+| `/task-planning <task>` | Full pipeline: input check -> type-specific plan -> test plan -> pre-mortem -> plan-critic |
+| `/delivery-planning <task>` | Slice a planned task into PRs under the client's size limit (from `_about.md`) |
+| `/scope-analysis <scope>` | Classify a batch of tasks, map dependencies, risks, stakeholder questions; T-NNN topics |
+| `/epic-breakdown <epic>` | Split an epic into self-contained story topics (S-1, S-2, ...) |
+
+### Validation
+
+| Skill | Purpose |
+| --- | --- |
+| `/plan-critic [topic]` | 4 parallel critics + false-positive filter on a task plan (auto-invoked by task-planning) |
+| `/plan-review [plan-ref]` | Review any external plan/design doc/spec; 4 reviewers + verification |
+| `/find-root-cause [desc]` | Bug diagnosis with anti-hallucination discipline; verdict A/B/C with confidence |
+| `/task-verification <task>` | Post-implementation check against the plan; 6 agents; report saved to the vault |
+| `/code-review [pr-ref]` | Stack-agnostic review, 5 reviewers; consumes `guides/review-profile.md` |
+
+### Architecture
+
+| Skill | Purpose |
+| --- | --- |
+| `/design <feature\|system>` | Software Architecture Document (Arc42 sections, C4 Context + Container); spawns ADRs via the gate |
+| `/sequences <feature>` | Mermaid sequence diagrams for critical runtime flows (happy path + error branches) |
+| `/data-model <feature>` | ER diagram + entity tables + staged up/down migration drafts (in the vault, never the repo) |
+| `/api-contract <feature>` | Derived OpenAPI 3.1 contract in `_data/api/` + endpoint topic + contract-vs-code drift check |
+
+### Onboarding
+
+| Skill | Purpose |
+| --- | --- |
+| `/project-onboarding` | Analyze an unfamiliar repo: triage -> mode -> parallel agents; seeds the review profile |
+| `/tech-stack-primer <tech...>` | Knowledge module for an unfamiliar technology (concepts, patterns, gotchas, glossary) |
+| `/knowledge-ingest <source> <name>` | Import external documentation into a structured knowledge module |
+
+### Utilities
+
+| Skill | Purpose |
+| --- | --- |
+| `/obsidian-lint [project]` | Vault health check, 13 checks; report only (safe auto-fix is opt-in) |
+| `/base-dashboards [which]` | Obsidian Bases dashboards for decisions/topics/sessions (Obsidian 1.9+) |
+
+## Vault folder structure
+
+Created by `/obsidian-init`; all writing skills follow it.
+
+```
+Project/
+  _about.md             README for a human + per-project settings (frontmatter)
+  _index.md             auto index
+  status.md             dashboard (focus, features, TODO, blockers)
+  hot.md                context cache (~500 words, auto-updated)
+  decisions/            ADRs (MADR-structured)     YYYY-MM-DD-slug.md
+  sessions/             journal by date            YYYY-MM-DD.md
+  topics/               deep feature docs, SADs, data models, contracts
+    _archive/           old topics (>500 lines or 6+ months)
+  guides/               how-to guides; review-profile.md (used by code-review)
+  research/             onboarding, scope analysis, lint reports
+    onboarding/
+    reviews/            saved code-review and verification reports
+  dashboards/           .base files (from base-dashboards)
+  _skills/              project-specific skills (symlinked to ~/.claude/skills/)
+  _attachments/  _scripts/  _data/  _templates/
+```
+
+Vault-level, outside projects:
+
+```
+knowledge/
+  tech/<tech>/          external technologies: core-concepts, patterns, gotchas, glossary
+  products/<product>/   own products
+```
+
+## Configuration
+
+**Zero repo footprint.** The mapping between a code repository and its vault folder lives in the vault master index — `{vault_path}/_Claude_Projects.md` — never in the repo. The code repo's CLAUDE.md is never read or written by any skill.
+
+```markdown
+| Project | Path | Repo | Language | Initialized | Last touched |
+|---|---|---|---|---|---|
+| Acme | [[1. Work/Acme/_about]] | /Users/me/work/acme | en | 2026-04-16 | 2026-07-01 |
+```
+
+- `Repo` holds the absolute repo path(s), `;`-separated for multiple repos. Skills resolve the project from the current directory via this column.
+- Per-project settings live in the frontmatter of the project's `_about.md`:
+
+```yaml
+---
+type: about
+project: "Acme"
+language: en
+session_format: date-topic
+pr_size_limit: 400          # used by delivery-planning
+knowledge_deps:             # used by obsidian-load, plan-critic, plan-review
+  - tech/spark
+---
+```
+
+Legacy `## Obsidian Notes` sections in a repo's CLAUDE.md still work as a fallback; `/obsidian-init` offers to migrate them into the registry and clean them up.
+
+## Hooks
+
+Three hooks ship with the plugin (`hooks/hooks.json`):
+
+| Hook | Event | What it does |
+| --- | --- | --- |
+| `session-start-vault.sh` | SessionStart | If the cwd matches a `Repo` entry in the registry, tells Claude the project's vault location and suggests `/obsidian-load`. Silent otherwise |
+| `commit-nudge.sh` | PostToolUse (Bash) | After a `git commit`, nudges Claude to update the session log/topics if progress accumulated. Throttled to once per 30 minutes per session |
+| `precompact-reminder.sh` | PreCompact | Before context compaction, reminds you to save unsaved progress with `/obsidian-session` |
+
+All hooks are silent no-ops outside registered projects.
+
+## Project-specific skills
+
+Skills that belong to one project (e.g. a client's custom review checklist) but must not live in the client repo go into the vault: `{project}/_skills/<skill-name>/`. Prefix the name with the project (e.g. `acme-review-profile`) to avoid collisions, then symlink into Claude Code:
+
+```bash
+ln -s "/path/to/vault/1. Work/Acme/_skills/acme-review-profile" ~/.claude/skills/acme-review-profile
+```
+
+`/obsidian-load` and `/obsidian-lint` report skills in `_skills/` that are not yet symlinked (they never link automatically).
+
+## The verification protocol
+
+`code-review`, `plan-critic`, `plan-review`, and `task-verification` share one anti-false-positive protocol (`skills/_shared/verification.md`):
+
+- Reviewers must read the full enclosing context before flagging anything — never judge from a diff hunk alone.
+- Unsure = QUESTION, never a CRITICAL/IMPORTANT finding.
+- Fix suggestions must use patterns that actually exist in the project (grep-confirmed), or be labeled as new patterns.
+- A dedicated verification agent then adversarially tries to refute every finding; only findings that survive refutation reach you.
+- Stats are reported honestly: `X raised, Y verified, Z refuted`.
+
+## The verbatim 1:1 rule
+
+`/obsidian-decision` and `/obsidian-topic` preserve the CLI discussion word for word:
+
+- No simplifications, no collapsing of points
+- Specific names, versions, flags kept as-is
+- Rejected alternatives recorded with the reasons
+- Names of changed files — yes. The code itself — no (code lives in git)
+
+`/obsidian-session` and `/obsidian-status` are the opposite — concise journal and dashboard.
+
+## Formatting canon
+
+All vault writes follow `skills/_shared/obsidian-format.md`: YAML frontmatter with English field names (`type`, `status`, `created`, `updated`, `tags`, `related`), `[[wikilinks]]` (quoted in frontmatter), pipe tables only, no inline HTML, ASCII arrows (`->`, `=>`), checkboxes `- [ ]`, Mermaid for diagrams (C4, sequence, ER — validated before finishing), dates as `YYYY-MM-DD`. Note content is written in the project's `language`; structure stays English.
+
+## License and attribution
+
+MIT. Design influences and prior art: see [ATTRIBUTION.md](ATTRIBUTION.md).

@@ -1,0 +1,16 @@
+{
+  "name": "oh-my-claude-obsidian",
+  "description": "Marketplace for oh-my-claude-obsidian: a project workflow system for Claude Code backed by an Obsidian vault.",
+  "owner": {
+    "name": "Marina Lee",
+    "email": "marycka9@gmail.com"
+  },
+  "plugins": [
+    {
+      "name": "oh-my-claude-obsidian",
+      "source": "./",
+      "description": "Project workflow system for Claude Code backed by an Obsidian vault: notes, planning, verification, code review, onboarding, architecture docs.",
+      "version": "0.1.0"
+    }
+  ]
+}

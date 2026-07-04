@@ -1,0 +1,144 @@
+# Template for api-contract — copied to {base_path}/_data/api/<feature-slug>-openapi.yaml, then DERIVED:
+#   fields + constraints  <- topics/<Feature> — Data Model.md (every field traces to a column)
+#   error responses       <- sequence flow alt-branches (one response per branch)
+#   endpoint list + shape <- the plan/feature topic's user stories
+# Replace every <...>. Defaults below (3.1, BearerAuth, cursor page, {code,message,details?}
+# envelope) yield to the repo's existing API conventions or an ADR — match reality, note deviations.
+openapi: 3.1.0
+
+info:
+  title: <Feature> API
+  version: 0.1.0
+  # WHY this API exists, one paragraph from the feature topic. Bump version only explicitly.
+  description: |
+    <why this API exists>
+
+servers:
+  - url: https://api.example.com
+    description: Production
+  - url: http://localhost
+    description: Local
+
+# Global default — every operation requires a bearer token unless it overrides with `security: []`.
+security:
+  - BearerAuth: []
+
+paths:
+  /api/v1/<resources>:
+    get:
+      summary: <list ...>
+      operationId: list<Resources>
+      parameters:
+        - in: query
+          name: after
+          description: cursor — id of the last item seen; the page starts after it
+          schema: { type: string, format: uuid }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/<Resource>Page" }
+        "401":
+          $ref: "#/components/responses/Error"
+
+    post:
+      summary: <create ...>
+      operationId: create<Resource>
+      parameters:
+        # Mutating + retriable (a flow shows a retry note / async actor) => Idempotency-Key required.
+        - in: header
+          name: Idempotency-Key
+          required: true
+          description: client-generated key; the server returns the first result on retry (TTL <N>h)
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/<Resource>Create" }
+            example:
+              # placeholder data only — never real PII
+              title: "Test <Resource>"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/<Resource>" }
+        # Each remaining response = one alt-branch from a sequence flow (validation / authz / conflict).
+        "409":
+          description: <conflict — name the invariant, e.g. duplicate slug>
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example:
+                code: "<module>.<error_name>"
+                message: "<human-readable reason>"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    Error:
+      description: Error — unified envelope
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    # Unified error envelope; `code` = `module.error_name` snake_case, matching the repo's error definitions.
+    Error:
+      type: object
+      required: [code, message]
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          pattern: "^[a-z_]+\\.[a-z_]+$"
+          example: "<module>.<error_name>"
+        message: { type: string }
+        details:
+          type: object
+          description: optional structured context (field errors, conflicting id, ...)
+
+    # One schema per data-model entity. Every property traces to a column; copy its constraints.
+    <Resource>:
+      type: object
+      required: [id]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        # Bounded text -> maxLength from the model's VARCHAR(N).
+        title: { type: string, maxLength: 200 }
+        # Closed set -> enum from the model's enumerated type.
+        status: { type: string, enum: [<value_a>, <value_b>] }
+        # Nullable column — 3.1 style, NOT `nullable: true`.
+        description: { type: [string, "null"] }
+        created_at: { type: string, format: date-time }
+
+    <Resource>Create:
+      type: object
+      required: [title]
+      additionalProperties: false
+      properties:
+        title: { type: string, maxLength: 200 }
+
+    # Cursor page wrapper for every list response.
+    <Resource>Page:
+      type: object
+      required: [items, has_next, has_prev]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/<Resource>" }
+        has_next: { type: boolean }
+        has_prev: { type: boolean }
+        next_cursor: { type: [string, "null"], format: uuid }
