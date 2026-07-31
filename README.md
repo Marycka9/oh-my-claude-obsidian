@@ -22,13 +22,14 @@ A project workflow system for Claude Code backed by an Obsidian vault. It combin
     "permissions": {
       "allow": [
         "Read(//absolute/path/to/vault/**)",
-        "Edit(//absolute/path/to/vault/**)",
-        "Write(//absolute/path/to/vault/**)"
+        "Edit(//absolute/path/to/vault/**)"
       ],
       "additionalDirectories": ["/absolute/path/to/vault"]
     }
   }
   ```
+
+  `Edit(path)` covers every file-editing tool (Write, Edit, NotebookEdit) — a separate `Write(path)` rule never matches and makes Claude Code warn at startup.
 
 - Optional: Obsidian 1.9+ for `base-dashboards` (Bases), Templater for `_templates/`, Node.js for `restore-history`
 
