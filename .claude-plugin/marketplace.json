@@ -10,7 +10,7 @@
       "name": "oh-my-claude-obsidian",
       "source": "./",
       "description": "Project workflow system for Claude Code backed by an Obsidian vault: notes, planning, verification, code review, onboarding, architecture docs.",
-      "version": "0.1.0"
+      "version": "0.2.0"
     }
   ]
 }

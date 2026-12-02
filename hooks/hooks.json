@@ -1,5 +1,5 @@
 {
-  "description": "obsidian-project-skills hooks: vault detection at session start, session-save nudge after git commits, pre-compaction reminder",
+  "description": "obsidian-project-skills hooks: vault detection at session start, session-save nudge after git commits, warning before auto-compaction, session save around context compaction",
   "hooks": {
     "SessionStart": [
       {
@@ -22,6 +22,15 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/context-guard.sh\"",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PreCompact": [
@@ -30,6 +39,17 @@
           {
             "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/precompact-reminder.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/context-guard.sh\"",
             "timeout": 10
           }
         ]

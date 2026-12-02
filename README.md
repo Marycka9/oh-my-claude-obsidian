@@ -298,15 +298,33 @@ Legacy `## Obsidian Notes` sections in a repo's CLAUDE.md still work as a fallba
 
 ## Hooks
 
-Three hooks ship with the plugin (`hooks/hooks.json`):
+Four hooks ship with the plugin (`hooks/hooks.json`):
 
 | Hook | Event | What it does |
 | --- | --- | --- |
-| `session-start-vault.sh` | SessionStart | If the cwd matches a `Repo` entry in the registry, tells Claude the project's vault location and suggests `/obsidian-load`. Silent otherwise |
+| `session-start-vault.sh` | SessionStart | If the cwd matches a `Repo` entry in the registry, tells Claude the project's vault location and suggests `/obsidian-load`. Right after a compaction (`source: compact`) it instead asks Claude to save the session log with `obsidian-session` from the compaction summary. Silent otherwise |
 | `commit-nudge.sh` | PostToolUse (Bash) | After a `git commit`, nudges Claude to update the session log/topics if progress accumulated. Throttled to once per 30 minutes per session |
-| `precompact-reminder.sh` | PreCompact | Before context compaction, reminds you to save unsaved progress with `/obsidian-session` |
+| `context-guard.sh` | UserPromptSubmit, PostToolUse | When the context is about 10% away from auto-compaction, asks Claude to save the session (`obsidian-session`, plus `obsidian-topic` / `obsidian-decision` if needed) while the details are still there. Once per approach |
+| `precompact-reminder.sh` | PreCompact | Before context compaction, adds instructions to the compaction summary so it keeps what the session log needs: work done, decisions, topics, TODOs |
 
 All hooks are silent no-ops outside registered projects.
+
+### Saving the session around compaction
+
+A hook cannot run a skill, and `PreCompact` supports only command-type hooks, so the save happens in two steps:
+
+1. `PreCompact`: the hook's stdout becomes instructions for the compaction summary, so the details the session log needs are kept instead of being summarized away.
+2. `SessionStart` with `source: compact`: the first thing Claude sees after compaction is a request to run `obsidian-session` (append mode) from that summary.
+
+The log is written from the summary, not the full transcript, so it is only as detailed as the summary. For a full record, run `/obsidian-session` (and `/obsidian-topic`) yourself before `/compact`.
+
+`context-guard.sh` covers the gap before auto-compaction. Hooks get no context-usage data, so it reads token usage of the last response from the session transcript and compares it with an estimated compaction point:
+
+- window: `OBSIDIAN_COMPACT_WINDOW`, else `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, else a numeric `autoCompactWindow` from settings, else `400000` (values like `200k` work);
+- compaction point: 92% of the window (Claude Code compacts at about 367K on a 400K window), or `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` percent of it when set;
+- warning: when `OBSIDIAN_COMPACT_WARN_LEFT_PCT` percent (default `10`) of the way to that point is left.
+
+If your model compacts at a different size (for example a 200K model without a 1M window), set `OBSIDIAN_COMPACT_WINDOW` in the `env` block of `settings.json`, otherwise the warning comes too late or never.
 
 ## Project-specific skills
 

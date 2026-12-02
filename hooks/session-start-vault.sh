@@ -1,42 +1,25 @@
 #!/usr/bin/env bash
 # SessionStart hook: if the current directory is registered in the vault master
-# index (_Claude_Projects.md, Repo column), tell Claude the project's vault
-# location so it can offer /obsidian-load. Silent no-op otherwise.
+# index, tell Claude the project's vault location so it can offer /obsidian-load.
+# After a compaction (source == "compact") it instead asks Claude to save the
+# session log right away, from what the compaction summary preserved.
+# Silent no-op outside registered projects.
 set -eu
 
-claude_md="$HOME/.claude/CLAUDE.md"
-[ -f "$claude_md" ] || exit 0
+# shellcheck source=lib/vault-project.sh
+. "$(dirname "$0")/lib/vault-project.sh"
 
-vault_path=$(sed -n 's/^- *vault_path: *//p' "$claude_md" | head -1)
-[ -n "$vault_path" ] || exit 0
+input=$(cat 2>/dev/null || true)
+source=$(printf '%s' "$input" | jq -r '.source // ""' 2>/dev/null || true)
 
-registry="$vault_path/_Claude_Projects.md"
-[ -f "$registry" ] || exit 0
+detect_vault_project || exit 0
 
-cwd=$(pwd)
+proj=$(json_escape "$VAULT_PROJECT")
+path=$(json_escape "$VAULT_PROJECT_PATH")
 
-# Table columns: | Project | Path | Repo | Language | Initialized | Last touched |
-# Repo may hold several paths separated by ';'. Match when a repo path is a
-# prefix of the current working directory.
-match=$(awk -F'|' -v cwd="$cwd" '
-  NF >= 5 {
-    proj = $2; path = $3; repo = $4
-    gsub(/^[ \t]+|[ \t]+$/, "", proj)
-    gsub(/^[ \t]+|[ \t]+$/, "", path)
-    gsub(/^[ \t]+|[ \t]+$/, "", repo)
-    if (repo == "" || repo == "Repo" || repo ~ /^-+$/) next
-    n = split(repo, arr, ";")
-    for (i = 1; i <= n; i++) {
-      r = arr[i]
-      gsub(/^[ \t]+|[ \t]+$/, "", r)
-      if (r != "" && index(cwd, r) == 1) { print proj "\t" path; exit }
-    }
-  }' "$registry")
-
-[ -n "$match" ] || exit 0
-
-proj=$(printf '%s' "$match" | cut -f1)
-path=$(printf '%s' "$match" | cut -f2 | sed 's/"/\\"/g')
-proj=$(printf '%s' "$proj" | sed 's/"/\\"/g')
+if [ "$source" = "compact" ]; then
+  printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"The context of this session was just compacted. This repository is registered in the Obsidian vault as project \\"%s\\" (%s). Before doing anything else, save the session log with the obsidian-session skill (append mode), using the compaction summary as the source: work done, decisions, topics touched, open TODOs. Only what is not already in today'"'"'s session file. If the summary shows substantial discussion of a feature or a decision, mention that obsidian-topic / obsidian-decision may be worth running too. Then continue with the task."}}\n' "$proj" "$path"
+  exit 0
+fi
 
 printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"This repository is registered in the Obsidian vault master index as project \\"%s\\" (%s). Vault notes are available: load project context with the obsidian-load skill (/obsidian-load) before starting substantive work."}}\n' "$proj" "$path"
