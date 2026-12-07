@@ -263,7 +263,7 @@ Prompts:
 
 ## Phase 5: Plan-critic invocation
 
-Invoke the `plan-critic` skill of this plugin as a sub-skill using the Agent tool. The agent receives ONLY the plan content — not the discussion history. This isolation is deliberate to avoid cognitive bias.
+Invoke the `plan-critic` skill of this plugin as a sub-skill using the Agent tool (Antigravity: `invoke_subagent` with the plan-critic SKILL.md path in the prompt, see [runtime](../_shared/runtime.md)). The agent receives ONLY the plan content — not the discussion history. This isolation is deliberate to avoid cognitive bias.
 
 Pass to the agent:
 - Task name and type

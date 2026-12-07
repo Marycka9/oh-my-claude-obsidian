@@ -1,0 +1,41 @@
+{
+  "obsidian-vault-session-start": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "bash ./hooks/session-start-vault.sh",
+        "timeout": 10
+      }
+    ]
+  },
+  "obsidian-commit-nudge": {
+    "PostToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ./hooks/commit-nudge.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "bash ./hooks/commit-nudge.sh",
+        "timeout": 10
+      }
+    ]
+  },
+  "obsidian-context-guard": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "bash ./hooks/context-guard.sh",
+        "timeout": 10
+      }
+    ]
+  }
+}

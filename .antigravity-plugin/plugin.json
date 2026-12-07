@@ -1,0 +1,16 @@
+{
+  "name": "oh-my-claude-obsidian",
+  "displayName": "oh-my-claude-obsidian",
+  "version": "0.3.0",
+  "description": "Project workflow system backed by an Obsidian vault: per-project notes (sessions, topics, ADRs), planning pipeline with parallel critics, multi-agent verification, code review, onboarding, and an architecture layer (SAD, C4, sequence diagrams).",
+  "author": {
+    "name": "Marina Lee"
+  },
+  "homepage": "https://github.com/Marycka9/oh-my-claude-obsidian",
+  "repository": "https://github.com/Marycka9/oh-my-claude-obsidian",
+  "suggestedPrompts": [
+    "Load project context from the vault",
+    "Plan this task with a test plan and critics",
+    "Save today's session to the vault"
+  ]
+}

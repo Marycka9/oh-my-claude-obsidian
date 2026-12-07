@@ -44,7 +44,7 @@ Templates: render from this plugin's `../_shared/templates/obsidian/` directory:
 | `hot.md` | `hot.md` | project name; then write the init stub (below) |
 
 - Folders with indexes: `decisions/`, `sessions/`, `topics/` (+`_archive/`), `guides/`, `research/` (+`onboarding/`, `reviews/`).
-- `_skills/` with a one-line `_about.md`: `Project-specific skills. Prefix names with the project (e.g. acme-review-profile). Symlink into ~/.claude/skills/ to activate; obsidian-load reports unlinked skills.`
+- `_skills/` with a one-line `_about.md`: `Project-specific skills. Prefix names with the project (e.g. acme-review-profile). Symlink into the agent host user skills directory (~/.claude/skills/ for Claude Code, ~/.gemini/config/skills/ for Antigravity) to activate; obsidian-load reports unlinked skills.`
 - Excluded folders `_attachments/`, `_scripts/`, `_data/` with one-line `_about.md` each (excluded from graph).
 - `_templates/` — copy the full `../_shared/templates/obsidian/` directory; skip files that already exist. Keep Templater syntax (`<% ... %>`) as-is — it is for Obsidian, not for Claude.
 

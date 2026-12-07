@@ -121,7 +121,7 @@ plan_text: |
 
 ## Phase 2: Parallel Reviewers
 
-Spawn 4 reviewers in parallel via the Agent tool:
+Spawn 4 reviewers in parallel via the Agent tool (Antigravity: `invoke_subagent`, see [runtime](../_shared/runtime.md)):
 
 - **IR (intent-reviewer)** — does the plan address the stated intent clearly
 - **RR (risk-reviewer)** — what could go wrong during implementation
