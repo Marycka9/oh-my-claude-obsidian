@@ -5,7 +5,7 @@ description: Backfill the vault from past Claude Code session transcripts - a no
 
 # restore-history
 
-Reconstructs the project's journal from transcripts in `~/.claude/projects/<sanitized-cwd>/*.jsonl`. Two-phase by design:
+Reconstructs the project's journal from transcripts in `~/.claude/projects/<sanitized-cwd>/*.jsonl`. Only Claude Code transcripts are supported: under Antigravity the skill works the same way (it reads the Claude Code history on disk), but Antigravity's own conversations are not imported yet — say so if the user expects them. Two-phase by design:
 
 1. **Mechanical pre-extraction** — [scripts/preextract.mjs](scripts/preextract.mjs) (node stdlib only) parses the JSONL and emits a compact catalog. The LLM never reads raw transcripts wholesale.
 2. **Judged import** — the skill reads the catalog in batches, decides which sessions deserve a note, and writes retroactive session entries.
@@ -53,7 +53,7 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/restore-history/scripts/preextract.mjs" "<rep
   --out "{base_path}/_data/session-catalog.json" [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--recent N]
 ```
 
-(If `CLAUDE_PLUGIN_ROOT` is unset, resolve the script relative to this SKILL.md's directory.)
+(If `CLAUDE_PLUGIN_ROOT` is unset — always the case under Antigravity — resolve the script relative to this SKILL.md's directory: `<this-skill-dir>/scripts/preextract.mjs`.)
 
 The script derives the transcript directory by sanitizing the repo path (every non-alphanumeric char -> `-`); if that directory does not exist (the sanitization is lossy), it scans all project dirs and filters by each session's recorded `cwd`. Per session it emits: `id`, `date`, `startTime`/`endTime`, `title` (Claude Code's AI title when present), `firstUserMessage`/`lastUserMessage` (trimmed), `userMessageCount`, `assistantTurnCount`, `toolsUsed`, `filesTouched`, `commitCommands` (git commit/push/merge/... invocations), `isEmpty`. Subagent traffic and injected meta content are excluded mechanically.
 

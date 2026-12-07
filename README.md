@@ -1,21 +1,21 @@
 # oh-my-claude-obsidian
 
-A project workflow system for Claude Code backed by an Obsidian vault. It combines four things that usually live apart: **planning depth** (a full task-planning pipeline with test-plan-before-code, pre-mortems, and parallel critic agents), **verification rigor** (multi-agent code review and post-implementation verification with an adversarial false-positive filter), **persistent memory** (per-project sessions, topics, and ADRs in your vault, so every new session starts with real context instead of amnesia), and an **architecture layer** (Arc42-informed SADs, C4 and sequence diagrams, data models, API contracts). The code repository stays completely clean — all state lives in the vault.
+A project workflow system for Claude Code and Google Antigravity, backed by an Obsidian vault. It combines four things that usually live apart: **planning depth** (a full task-planning pipeline with test-plan-before-code, pre-mortems, and parallel critic agents), **verification rigor** (multi-agent code review and post-implementation verification with an adversarial false-positive filter), **persistent memory** (per-project sessions, topics, and ADRs in your vault, so every new session starts with real context instead of amnesia), and an **architecture layer** (Arc42-informed SADs, C4 and sequence diagrams, data models, API contracts). The code repository stays completely clean — all state lives in the vault.
 
 26 skills, 3 hooks, zero footprint in your repos.
 
 ## Requirements
 
-- Claude Code with plugin support
+- Claude Code with plugin support, or Google Antigravity (`agy` CLI / IDE)
 - An Obsidian vault on the same machine
-- `vault_path` declared in `~/.claude/CLAUDE.md`:
+- `vault_path` declared in the global agent instructions — `~/.claude/CLAUDE.md` (read under both hosts), or for Antigravity only `~/.gemini/GEMINI.md`; the `OBSIDIAN_VAULT_PATH` environment variable overrides both:
 
   ```markdown
   ## Obsidian vault
   - vault_path: /absolute/path/to/vault
   ```
 
-- Recommended: allow vault access without prompts in `~/.claude/settings.json`:
+- Recommended (Claude Code): allow vault access without prompts in `~/.claude/settings.json`:
 
   ```json
   {
@@ -35,6 +35,8 @@ A project workflow system for Claude Code backed by an Obsidian vault. It combin
 
 ## Installation
 
+### Claude Code
+
 As a plugin (recommended — updates come through the plugin system):
 
 ```
@@ -49,6 +51,24 @@ Manual fallback (no hooks, no plugin updates): copy each directory from `skills/
 ```bash
 cp -R skills/* ~/.claude/skills/
 ```
+
+### Google Antigravity
+
+The repo is also a native Antigravity plugin (`.antigravity-plugin/plugin.json` + root `hooks.json`). Install it from a local clone:
+
+```bash
+git clone https://github.com/Marycka9/oh-my-claude-obsidian
+agy plugin install ./oh-my-claude-obsidian
+```
+
+This copies the plugin to `~/.gemini/config/plugins/oh-my-claude-obsidian` with all 26 skills and 3 hooks; start a new conversation to pick it up. To update: `git pull`, then run `agy plugin install` again. Check it with `agy plugin list` / `agy plugin validate ./oh-my-claude-obsidian`.
+
+Under Antigravity the skills map Claude Code tool names to Antigravity ones (`Agent` -> `invoke_subagent`, `Bash` -> `run_command`, ...) via [`skills/_shared/runtime.md`](skills/_shared/runtime.md). The vault usually sits outside the workspace, so Antigravity may ask for approval before running shell commands on it (file reads/writes through its own tools normally go through); adding the vault as a second workspace avoids repeated prompts.
+
+Differences from Claude Code:
+
+- No `PreCompact` event, so the compaction-summary hand-off (`precompact-reminder.sh`) is Claude Code only; `context-guard.sh` still warns before the context fills up.
+- `restore-history` imports Claude Code transcripts only; Antigravity conversations are not imported yet.
 
 ## Quick start
 
@@ -298,14 +318,14 @@ Legacy `## Obsidian Notes` sections in a repo's CLAUDE.md still work as a fallba
 
 ## Hooks
 
-Four hooks ship with the plugin (`hooks/hooks.json`):
+Four hooks ship with the plugin: `hooks/hooks.json` for Claude Code, root `hooks.json` for Antigravity. The scripts are shared and detect the host from the payload (snake_case vs camelCase fields):
 
 | Hook | Event | What it does |
 | --- | --- | --- |
-| `session-start-vault.sh` | SessionStart | If the cwd matches a `Repo` entry in the registry, tells Claude the project's vault location and suggests `/obsidian-load`. Right after a compaction (`source: compact`) it instead asks Claude to save the session log with `obsidian-session` from the compaction summary. Silent otherwise |
-| `commit-nudge.sh` | PostToolUse (Bash) | After a `git commit`, nudges Claude to update the session log/topics if progress accumulated. Throttled to once per 30 minutes per session |
-| `context-guard.sh` | UserPromptSubmit, PostToolUse | When the context is about 10% away from auto-compaction, asks Claude to save the session (`obsidian-session`, plus `obsidian-topic` / `obsidian-decision` if needed) while the details are still there. Once per approach |
-| `precompact-reminder.sh` | PreCompact | Before context compaction, adds instructions to the compaction summary so it keeps what the session log needs: work done, decisions, topics, TODOs |
+| `session-start-vault.sh` | SessionStart | If the cwd matches a `Repo` entry in the registry, tells the agent the project's vault location and suggests `/obsidian-load`. Claude Code: right after a compaction (`source: compact`) it instead asks to save the session log with `obsidian-session` from the compaction summary. Silent otherwise |
+| `commit-nudge.sh` | Claude Code: PostToolUse (Bash). Antigravity: PostToolUse (`run_command`) + PreInvocation | After a `git commit`, nudges the agent to update the session log/topics if progress accumulated. Throttled to once per 30 minutes per session. Antigravity's PostToolUse cannot add context, so the nudge is queued there and delivered before the next model call |
+| `context-guard.sh` | Claude Code: UserPromptSubmit, PostToolUse. Antigravity: PreInvocation | When the context is about 10% away from auto-compaction, asks the agent to save the session (`obsidian-session`, plus `obsidian-topic` / `obsidian-decision` if needed) while the details are still there. Once per approach |
+| `precompact-reminder.sh` | PreCompact (Claude Code only) | Before context compaction, adds instructions to the compaction summary so it keeps what the session log needs: work done, decisions, topics, TODOs |
 
 All hooks are silent no-ops outside registered projects.
 
@@ -326,12 +346,17 @@ The log is written from the summary, not the full transcript, so it is only as d
 
 If your model compacts at a different size (for example a 200K model without a 1M window), set `OBSIDIAN_COMPACT_WINDOW` in the `env` block of `settings.json`, otherwise the warning comes too late or never.
 
+Under Antigravity, usage is the last model step's `input_tokens + cache_read_tokens` from the conversation transcript, and the window defaults to `200000` — set `OBSIDIAN_COMPACT_WINDOW` in the environment `agy` starts from if your model's context differs.
+
 ## Project-specific skills
 
-Skills that belong to one project (e.g. a client's custom review checklist) but must not live in the client repo go into the vault: `{project}/_skills/<skill-name>/`. Prefix the name with the project (e.g. `acme-review-profile`) to avoid collisions, then symlink into Claude Code:
+Skills that belong to one project (e.g. a client's custom review checklist) but must not live in the client repo go into the vault: `{project}/_skills/<skill-name>/`. Prefix the name with the project (e.g. `acme-review-profile`) to avoid collisions, then symlink it into the host's user skills directory:
 
 ```bash
+# Claude Code
 ln -s "/path/to/vault/1. Work/Acme/_skills/acme-review-profile" ~/.claude/skills/acme-review-profile
+# Antigravity
+ln -s "/path/to/vault/1. Work/Acme/_skills/acme-review-profile" ~/.gemini/config/skills/acme-review-profile
 ```
 
 `/obsidian-load` and `/obsidian-lint` report skills in `_skills/` that are not yet symlinked (they never link automatically).

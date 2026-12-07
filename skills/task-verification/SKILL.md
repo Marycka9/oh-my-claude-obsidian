@@ -99,7 +99,7 @@ diff: |
 
 ## Phase 2 — Parallel checks
 
-Spawn 6 agents in parallel via the Agent tool. Each receives the YAML context (including the `evidence_discipline` block) verbatim plus its check-specific instructions.
+Spawn 6 agents in parallel via the Agent tool (Antigravity: `invoke_subagent`, see [runtime](../_shared/runtime.md)). Each receives the YAML context (including the `evidence_discipline` block) verbatim plus its check-specific instructions.
 
 Output format for each agent:
 

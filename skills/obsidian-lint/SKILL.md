@@ -192,13 +192,13 @@ Unlinked review reports:
 
 For each skill directory in `{base_path}/_skills/`:
 
-- Check whether a symlink to it exists in `~/.claude/skills/`
+- Check whether a symlink to it exists in the user-level skills directory of the current host (`~/.claude/skills/` in Claude Code, `~/.gemini/config/skills/` in Antigravity — see [runtime](../_shared/runtime.md))
 - If not: report only — never create symlinks (that is a user action; include the ready `ln -s` command in the finding)
 
 ```
 Unlinked project skills:
-  - _skills/acme-review-profile/ — no symlink in ~/.claude/skills/
-    -> ln -s "{base_path}/_skills/acme-review-profile" ~/.claude/skills/acme-review-profile
+  - _skills/acme-review-profile/ — no symlink in <user-skills-dir>
+    -> ln -s "{base_path}/_skills/acme-review-profile" <user-skills-dir>/acme-review-profile
 ```
 
 ## Step 3 — Compile report

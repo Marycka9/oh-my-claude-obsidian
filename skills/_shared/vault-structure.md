@@ -24,7 +24,7 @@ Canonical folder layout for a Claude-managed project inside the Obsidian vault. 
   research/             research, onboarding, scope analysis
     onboarding/
     reviews/            saved code-review and verification reports
-  _skills/              project-specific skills (symlinked into ~/.claude/skills/)
+  _skills/              project-specific skills (symlinked into ~/.claude/skills/ or ~/.gemini/config/skills/)
   _attachments/         images, PDFs (excluded from graph)
   _scripts/             ad-hoc scripts (excluded from graph)
   _data/                data files (excluded from graph)
@@ -35,7 +35,7 @@ Canonical folder layout for a Claude-managed project inside the Obsidian vault. 
 
 - **guides/** — durable instructions: "how we deploy", "how to run tests", review profiles. Written by hand or by skills (`project-onboarding` may seed `review-profile.md`). Unlike topics, guides describe *how to do things*, not *what happened*.
 - **research/reviews/** — reports from `code-review` and `task-verification`. Naming: `PR-<ref>-YYYY-MM-DD.md` / `verify-<topic-slug>-YYYY-MM-DD.md`.
-- **_skills/** — skills specific to this project that must not live in the client repo. Name them with a project prefix (e.g. `acme-review-checklist`) to avoid collisions. `obsidian-load` reports skills here that are not yet symlinked into `~/.claude/skills/`.
+- **_skills/** — skills specific to this project that must not live in the client repo. Name them with a project prefix (e.g. `acme-review-checklist`) to avoid collisions. `obsidian-load` reports skills here that are not yet symlinked into the host user skills directory (`~/.claude/skills/` for Claude Code, `~/.gemini/config/skills/` for Antigravity).
 
 ## Knowledge (vault-level, outside projects)
 

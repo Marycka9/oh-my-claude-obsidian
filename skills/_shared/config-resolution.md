@@ -2,13 +2,20 @@
 
 Every skill in this plugin resolves its working paths the same way. Skills reference this file instead of repeating the procedure.
 
+The skills run under Claude Code and Antigravity. Tool names, user-level paths and sandbox notes for each host are in [runtime](runtime.md); wherever this file or a skill says "CLAUDE.md" about the code repo, it means any agent instruction file there (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `GEMINI.md`, `.agents/`).
+
 ## Principle: zero footprint in the code repository
 
 The link between a code repository and its Obsidian project folder lives in the **vault master index**, never in the repository. Commercial/client repositories must not carry any Obsidian metadata. Do not create or modify the project's CLAUDE.md for vault purposes.
 
 ## Step 1 — vault_path
 
-Read `~/.claude/CLAUDE.md` and extract `vault_path` from the `## Obsidian vault` section. This field is required; if missing, stop and tell the user to add it:
+Resolve `vault_path` from the first source that has it:
+
+1. The `OBSIDIAN_VAULT_PATH` environment variable.
+2. The `## Obsidian vault` section (a `- vault_path: ...` line) of the global agent instructions, checked in this order: `~/.claude/CLAUDE.md`, `~/.gemini/GEMINI.md`, `~/.gemini/AGENTS.md`, `~/.gemini/config/GEMINI.md`, `~/.gemini/config/AGENTS.md`. The first file is read under every host, so one declaration can serve both Claude Code and Antigravity.
+
+The hooks resolve it the same way (`hooks/lib/vault-project.sh`). This field is required; if no source has it, stop and tell the user to add it to the global instructions file of their host:
 
 ```markdown
 ## Obsidian vault

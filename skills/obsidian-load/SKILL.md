@@ -48,7 +48,7 @@ Read in order; skip missing files silently.
 
 ## Step 3 — Project-specific skills check
 
-List `{base_path}/_skills/` (if present). For each skill directory, check whether a symlink exists in `~/.claude/skills/`. Report unlinked skills in the summary — do not link automatically (that is a user action; offer the `ln -s` command).
+List `{base_path}/_skills/` (if present). For each skill directory, check whether a symlink exists in the user-level skills directory of the current host (`~/.claude/skills/` in Claude Code, `~/.gemini/config/skills/` in Antigravity — see [runtime](../_shared/runtime.md)). Report unlinked skills in the summary — do not link automatically (that is a user action; offer the `ln -s` command).
 
 ## Step 4 — Output summary
 

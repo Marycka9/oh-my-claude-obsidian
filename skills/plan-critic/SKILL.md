@@ -75,7 +75,7 @@ project_architecture: |
 
 ## Phase 2: Parallel Specialist Critics
 
-Spawn 4 agents in parallel using the Agent tool. Each receives the YAML context block verbatim, its specialist instructions below, plus the reviewer-side rules from [verification](../_shared/verification.md): unsure = QUESTION, not a finding; every finding carries specific evidence; and any fix suggestion that relies on a helper, library, or idiom must be confirmed to exist in the project (grep) or explicitly labeled `(new pattern — not currently used in this project)` and framed as optional. For a plan critique, "read enough context" means: read the entire plan, test plan, and pre-mortem before flagging anything — never judge from one section alone.
+Spawn 4 agents in parallel using the Agent tool (Antigravity: `invoke_subagent`, see [runtime](../_shared/runtime.md)). Each receives the YAML context block verbatim, its specialist instructions below, plus the reviewer-side rules from [verification](../_shared/verification.md): unsure = QUESTION, not a finding; every finding carries specific evidence; and any fix suggestion that relies on a helper, library, or idiom must be confirmed to exist in the project (grep) or explicitly labeled `(new pattern — not currently used in this project)` and framed as optional. For a plan critique, "read enough context" means: read the entire plan, test plan, and pre-mortem before flagging anything — never judge from one section alone.
 
 Each agent must output findings in this format:
 

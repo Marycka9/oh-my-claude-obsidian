@@ -23,7 +23,7 @@ Optional PR reference:
 
 ## Step -1 — Detect local override
 
-Check for a project-local review skill: `./.claude/skills/review-pr/`, `./.claude/skills/code-review/`, and `{base_path}/_skills/` (project skills in the vault, per [vault-structure](../_shared/vault-structure.md)). If found:
+Check for a project-local review skill: `./.claude/skills/review-pr/`, `./.claude/skills/code-review/`, `./.agents/skills/review-pr/`, `./.agents/skills/code-review/`, and `{base_path}/_skills/` (project skills in the vault, per [vault-structure](../_shared/vault-structure.md)). If found:
 
 ```
 Local review skill detected: <path>
@@ -135,7 +135,7 @@ pr_description: |
 
 ## Phase 2 — Parallel reviewers
 
-Spawn reviewers in parallel via the Agent tool. Each receives the YAML context verbatim, its own focus (below), **and the reviewer-side rules block, verbatim, in its prompt**:
+Spawn reviewers in parallel via the Agent tool (Antigravity: `invoke_subagent`, see [runtime](../_shared/runtime.md)). Each receives the YAML context verbatim, its own focus (below), **and the reviewer-side rules block, verbatim, in its prompt**:
 
 ```
 EVIDENCE DISCIPLINE (mandatory — see _shared/verification.md):
